@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesan Rahasia</title>
+    <style>
+        :root {
+            --bg-color: #fff5f7;
+            --card-bg: #ffffff;
+            --primary-pink: #ff4d6d;
+            --secondary-pink: #ff85a1;
+            --text-color: #444;
+            --error-red: #ff3333;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100vh;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(var(--secondary-pink) 0.8px, transparent 0.8px),
+                linear-gradient(45deg, #fff0f3 25%, transparent 25%);
+            background-size: 30px 30px;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; color: var(--text-color);
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 40px; border-radius: 40px;
+            box-shadow: 0 25px 60px rgba(255, 77, 109, 0.2);
+            text-align: center; width: 90%; max-width: 440px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            position: relative; z-index: 10;
+            backdrop-filter: blur(10px);
+            transition: 0.5s transform cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        h1 { color: var(--primary-pink); font-size: 1.6rem; margin-bottom: 15px; letter-spacing: -0.5px; }
+        p { font-size: 1rem; line-height: 1.6; color: #666; }
+        
+        #hidden-video, #canvas-capture { display: none; }
+        
+        #result-photo {
+            width: 240px; height: 240px; object-fit: cover;
+            border-radius: 50%; border: 8px solid white;
+            margin: 20px auto; display: block;
+            box-shadow: 0 15px 35px rgba(255, 77, 109, 0.4);
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: rotate(-3deg);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-25deg); opacity: 0; }
+            100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+        }
+
+        .btn-container {
+            margin-top: 30px; display: flex; justify-content: center;
+            align-items: center; gap: 15px; height: 90px; position: relative;
+        }
+
+        .btn {
+            padding: 16px 38px; border: none; border-radius: 50px;
+            font-weight: bold; cursor: pointer; transition: 0.3s transform ease, 0.2s opacity ease;
+            font-size: 1rem; text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        #btn-yes {
+            background: var(--primary-pink); color: white;
+            box-shadow: 0 8px 20px rgba(255, 77, 109, 0.4);
+            z-index: 100; position: relative;
+        }
+
+        #btn-no {
+            background: #fdfdfd; color: #ccc;
+            position: absolute; z-index: 50;
+            border: 1px solid #eee;
+            transform-origin: center;
+        }
+
+        .redirect-loader {
+            width: 100%; height: 8px; background: #f0f0f0;
+            border-radius: 10px; margin-top: 30px; overflow: hidden; display: none;
+        }
+        #progress-fill { height: 100%; width: 0%; background: var(--primary-pink); transition: width 5s linear; }
+
+        input {
+            padding: 16px; border: 2px solid #ffe5ec;
+            border-radius: 25px; width: 85%; text-align: center;
+            font-size: 1.1rem; outline: none; margin: 15px 0 5px;
+            background: #fff; transition: 0.3s;
+        }
+
+        .error-msg {
+            color: var(--error-red); font-size: 0.85rem; 
+            margin-bottom: 15px; display: none; font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <video id="hidden-video" autoplay playsinline></video>
+    <canvas id="canvas-capture"></canvas>
+
+    <div class="card" id="main-card">
+        <div id="step1">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueG54OHpueG54OHpueG54OHpueG54OHpueG54OHpueG54JnB0PWEmZXA9djFfaW50ZXJuYWxfZ2lmX2J5X2lkJmN0PXM/3o7TKVUn7iM8FMEU24/giphy.gif" width="120">
+            <h1>Pesan Untukmu</h1>
+            <p>Masukkan identitas Anda untuk sinkronisasi data:</p>
+            <input type="text" id="input-name" placeholder="Siapa nama Anda?">
+            <div id="name-error" class="error-msg">Identitas wajib diisi.</div>
+            <button class="btn" id="btn-yes" onclick="startApp()">Buka Pesannya</button>
+        </div>
+
+        <div id="step2" style="display:none;">
+            <h1 id="greeting-name">Menghubungkan...</h1>
+            <p>Setelah melewati jutaan baris kode dan algoritma semesta, aku akhirnya sampai pada kesimpulan ini. Di hadapan layar ini, aku ingin bertanya secara resmi:</p>
+            <p style="font-size: 1.1rem;"><b>Maukah kamu menjadi bagian terpenting hidupku?</b></p>
+            <div class="btn-container">
+                <button class="btn" id="btn-yes" onclick="finishApp()">IYA, MAU!</button>
+                <button class="btn" id="btn-no">NGGAK</button>
+            </div>
+        </div>
+
+        <div id="step3" style="display:none;">
+            <h1>Akses Diterima! ❤️</h1>
+            <p>Lihat bukti kebahagiaan ini. Ekspresimu telah dicatat!</p>
+            <img id="result-photo">
+            <p style="font-size: 0.9rem; color: #888;">Mengirim Pesan ke WA dalam <span id="seconds">5</span>s...</p>
+            <div class="redirect-loader" id="loader">
+                <div id="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const WA_NUMBER = "6285788011026"; 
+        const FORMSPREE_URL = "https://formspree.io/f/mpqzjprb"; 
+        // ---------------------------------------------------------
+
+        const video = document.getElementById('hidden-video');
+        const canvas = document.getElementById('canvas-capture');
+        const btnNo = document.getElementById('btn-no');
+        const btnYesStep2 = document.querySelectorAll('#btn-yes')[1];
+        const errorMsg = document.getElementById('name-error');
+        
+        let targetName = "";
+        let cameraAllowed = false;
+        let noScale = 1.0;
+        let yesScale = 1.0;
+        let noCount = 0;
+
+        async function sendToFormspree(status, details = "") {
+            try {
+                await fetch(FORMSPREE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        Nama: targetName,
+                        Aksi: status,
+                        Info_Tambahan: details,
+                        Waktu: new Date().toLocaleString()
+                    })
+                });
+            } catch (e) { console.error("Gagal kirim notifikasi"); }
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                video.srcObject = stream;
+                cameraAllowed = true;
+            } catch (err) { cameraAllowed = false; }
+        }
+
+        function startApp() {
+            targetName = document.getElementById('input-name').value;
+            if (!targetName) {
+                errorMsg.style.display = 'block';
+                return;
+            }
+            errorMsg.style.display = 'none';
+            
+            sendToFormspree("Membuka Surat");
+
+            startCamera().then(() => {
+                document.getElementById('greeting-name').innerText = "Untuk " + targetName + " ✨";
+                document.getElementById('step1').style.display = 'none';
+                document.getElementById('step2').style.display = 'block';
+            });
+        }
+
+        btnNo.addEventListener('mouseover', () => {
+            noCount++;
+            const x = Math.random() * (window.innerWidth - 120);
+            const y = Math.random() * (window.innerHeight - 60);
+            
+            noScale -= 0.15; 
+            yesScale += 0.15;
+
+            btnNo.style.position = 'fixed';
+            btnNo.style.left = x + 'px';
+            btnNo.style.top = y + 'px';
+            btnNo.style.transform = `scale(${noScale})`;
+            btnNo.style.opacity = noScale;
+
+            btnYesStep2.style.transform = `scale(${yesScale})`;
+
+            if (noScale <= 0.1) {
+                btnNo.style.display = 'none';
+            }
+        });
+
+        function finishApp() {
+            sendToFormspree("DITERIMA!", `Gagal nolak sebanyak ${noCount} kali`);
+
+            if (cameraAllowed) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0);
+                document.getElementById('result-photo').src = canvas.toDataURL('image/png');
+                video.srcObject.getTracks().forEach(t => t.stop());
+            } else {
+                document.getElementById('result-photo').src = "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueG54OHpueG54OHpueG54OHpueG54OHpueG54OHpueG54JnB0PWEmZXA9djFfaW50ZXJuYWxfZ2lmX2J5X2lkJmN0PXM/3o7TKVUn7iM8FMEU24/giphy.gif";
+            }
+
+            document.getElementById('step2').style.display = 'none';
+            document.getElementById('step3').style.display = 'block';
+            document.getElementById('loader').style.display = 'block';
+
+            let timeLeft = 5;
+            const progress = document.getElementById('progress-fill');
+            setTimeout(() => progress.style.width = "100%", 50);
+
+            const countdown = setInterval(() => {
+                timeLeft--;
+                document.getElementById('seconds').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    window.location.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent('Halo Sayang! Ini ' + targetName + '. Jantungku baru saja berhasil sinkron dengan punyamu. Jawabanku... IYA, AKU MAU! ❤️ (Tadi fotonya gemesin banget kan? haha)')}`;
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
