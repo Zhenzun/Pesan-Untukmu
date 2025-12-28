@@ -136,113 +136,123 @@
     </div>
 
     <script>
-        const WA_NUMBER = "6285788011026"; 
-        const FORMSPREE_URL = "https://formspree.io/f/mpqzjprb"; 
-        // ---------------------------------------------------------
+    const WA_NUMBER = "6285788011026"; 
+    const FORMSPREE_URL = "https://formspree.io/f/mpqzjprb"; 
 
-        const video = document.getElementById('hidden-video');
-        const canvas = document.getElementById('canvas-capture');
-        const btnNo = document.getElementById('btn-no');
-        const btnYesStep2 = document.querySelectorAll('#btn-yes')[1];
-        const errorMsg = document.getElementById('name-error');
-        
-        let targetName = "";
-        let cameraAllowed = false;
-        let noScale = 1.0;
-        let yesScale = 1.0;
-        let noCount = 0;
+    const video = document.getElementById('hidden-video');
+    const canvas = document.getElementById('canvas-capture');
+    const btnNo = document.getElementById('btn-no');
+    const btnYesStep2 = document.querySelectorAll('#btn-yes')[1];
+    const errorMsg = document.getElementById('name-error');
+    
+    let targetName = "Anonim (Baru Buka Link)"; // Default sebelum nama diisi
+    let cameraAllowed = false;
+    let noScale = 1.0;
+    let yesScale = 1.0;
+    let noCount = 0;
 
-        async function sendToFormspree(status, details = "") {
-            try {
-                await fetch(FORMSPREE_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        Nama: targetName,
-                        Aksi: status,
-                        Info_Tambahan: details,
-                        Waktu: new Date().toLocaleString()
-                    })
-                });
-            } catch (e) { console.error("Gagal kirim notifikasi"); }
-        }
-
-        async function startCamera() {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-                video.srcObject = stream;
-                cameraAllowed = true;
-            } catch (err) { cameraAllowed = false; }
-        }
-
-        function startApp() {
-            targetName = document.getElementById('input-name').value;
-            if (!targetName) {
-                errorMsg.style.display = 'block';
-                return;
-            }
-            errorMsg.style.display = 'none';
-            
-            sendToFormspree("Membuka Surat");
-
-            startCamera().then(() => {
-                document.getElementById('greeting-name').innerText = "Untuk " + targetName + " ✨";
-                document.getElementById('step1').style.display = 'none';
-                document.getElementById('step2').style.display = 'block';
+    // 1. FUNGSI KIRIM NOTIFIKASI (MODIFIED)
+    async function sendToFormspree(status, details = "") {
+        try {
+            await fetch(FORMSPREE_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    Nama: targetName,
+                    Aksi: status,
+                    Detail: details,
+                    Perangkat: navigator.userAgent, // Mendeteksi tipe HP/Browser target
+                    Waktu: new Date().toLocaleString()
+                })
             });
+        } catch (e) { console.error("Gagal kirim notifikasi"); }
+    }
+
+    // 2. PEMICU OTOMATIS SAAT LINK DIKLIK/DIBUKA
+    window.onload = () => {
+        // Mengirim notifikasi "Seseorang membuka link" tanpa menunggu input nama
+        sendToFormspree("Link Dibuka/Diklik", "Seseorang baru saja mengakses website Anda.");
+    };
+
+    async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+            video.srcObject = stream;
+            cameraAllowed = true;
+        } catch (err) { cameraAllowed = false; }
+    }
+
+    function startApp() {
+        const inputVal = document.getElementById('input-name').value;
+        if (!inputVal) {
+            errorMsg.style.display = 'block';
+            return;
         }
+        targetName = inputVal; // Update dari anonim ke nama asli
+        errorMsg.style.display = 'none';
+        
+        // Kirim notifikasi bahwa nama sudah diinput
+        sendToFormspree("Identitas Terdeteksi", "User telah memasukkan nama dan melanjutkan ke proposal.");
 
-        btnNo.addEventListener('mouseover', () => {
-            noCount++;
-            const x = Math.random() * (window.innerWidth - 120);
-            const y = Math.random() * (window.innerHeight - 60);
-            
-            noScale -= 0.15; 
-            yesScale += 0.15;
-
-            btnNo.style.position = 'fixed';
-            btnNo.style.left = x + 'px';
-            btnNo.style.top = y + 'px';
-            btnNo.style.transform = `scale(${noScale})`;
-            btnNo.style.opacity = noScale;
-
-            btnYesStep2.style.transform = `scale(${yesScale})`;
-
-            if (noScale <= 0.1) {
-                btnNo.style.display = 'none';
-            }
+        startCamera().then(() => {
+            document.getElementById('greeting-name').innerText = "Untuk " + targetName + " ✨";
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
         });
+    }
 
-        function finishApp() {
-            sendToFormspree("DITERIMA!", `Gagal nolak sebanyak ${noCount} kali`);
+    btnNo.addEventListener('mouseover', () => {
+        noCount++;
+        const x = Math.random() * (window.innerWidth - 120);
+        const y = Math.random() * (window.innerHeight - 60);
+        
+        noScale -= 0.15; 
+        yesScale += 0.15;
 
-            if (cameraAllowed) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                canvas.getContext('2d').drawImage(video, 0, 0);
-                document.getElementById('result-photo').src = canvas.toDataURL('image/png');
-                video.srcObject.getTracks().forEach(t => t.stop());
-            } else {
-                document.getElementById('result-photo').src = "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueG54OHpueG54OHpueG54OHpueG54OHpueG54OHpueG54JnB0PWEmZXA9djFfaW50ZXJuYWxfZ2lmX2J5X2lkJmN0PXM/3o7TKVUn7iM8FMEU24/giphy.gif";
-            }
+        btnNo.style.position = 'fixed';
+        btnNo.style.left = x + 'px';
+        btnNo.style.top = y + 'px';
+        btnNo.style.transform = `scale(${noScale})`;
+        btnNo.style.opacity = noScale;
 
-            document.getElementById('step2').style.display = 'none';
-            document.getElementById('step3').style.display = 'block';
-            document.getElementById('loader').style.display = 'block';
+        btnYesStep2.style.transform = `scale(${yesScale})`;
 
-            let timeLeft = 5;
-            const progress = document.getElementById('progress-fill');
-            setTimeout(() => progress.style.width = "100%", 50);
-
-            const countdown = setInterval(() => {
-                timeLeft--;
-                document.getElementById('seconds').innerText = timeLeft;
-                if (timeLeft <= 0) {
-                    clearInterval(countdown);
-                    window.location.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent('Halo Sayang! Ini ' + targetName + '. Jantungku baru saja berhasil sinkron dengan punyamu. Jawabanku... IYA, AKU MAU! ❤️ (Tadi fotonya gemesin banget kan? haha)')}`;
-                }
-            }, 1000);
+        if (noScale <= 0.1) {
+            btnNo.style.display = 'none';
         }
-    </script>
+    });
+
+    function finishApp() {
+        // Kirim notifikasi final
+        sendToFormspree("DITERIMA! (MAU)", `Gagal nolak sebanyak ${noCount} kali. Foto berhasil diambil.`);
+
+        if (cameraAllowed) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            document.getElementById('result-photo').src = canvas.toDataURL('image/png');
+            video.srcObject.getTracks().forEach(t => t.stop());
+        } else {
+            document.getElementById('result-photo').src = "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueG54OHpueG54OHpueG54OHpueG54OHpueG54JnB0PWEmZXA9djFfaW50ZXJuYWxfZ2lmX2J5X2lkJmN0PXM/3o7TKVUn7iM8FMEU24/giphy.gif";
+        }
+
+        document.getElementById('step2').style.display = 'none';
+        document.getElementById('step3').style.display = 'block';
+        document.getElementById('loader').style.display = 'block';
+
+        let timeLeft = 5;
+        const progress = document.getElementById('progress-fill');
+        setTimeout(() => progress.style.width = "100%", 50);
+
+        const countdown = setInterval(() => {
+            timeLeft--;
+            document.getElementById('seconds').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                window.location.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent('Halo Sayang! Ini ' + targetName + '. Jantungku baru saja berhasil sinkron dengan punyamu. Jawabanku... IYA, AKU MAU! ❤️ (Tadi fotonya gemesin banget kan? haha)')}`;
+            }
+        }, 1000);
+    }
+</script>
 </body>
 </html>
